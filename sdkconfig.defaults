@@ -1,0 +1,2 @@
+# Application configuration starts with ESP-IDF defaults.
+# Use menuconfig to generate sdkconfig; do not hand-edit generated files.

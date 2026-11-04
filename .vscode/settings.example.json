@@ -1,0 +1,27 @@
+{
+  "idf.port": "detect",
+  "idf.buildPath": "${workspaceFolder}/build",
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json",
+  "files.exclude": {
+    "**/.venv": true,
+    "**/work": true,
+    "**/build": true,
+    "**/.lavish": true,
+    "**/.cache": true
+  },
+  "files.watcherExclude": {
+    "**/work/**": true,
+    "**/.venv/**": true,
+    "**/build/**": true,
+    "**/.cache/**": true
+  },
+  "search.exclude": {
+    "**/work": true,
+    "**/.venv": true,
+    "**/build": true,
+    "**/outputs/*.html": true,
+    "**/.cache": true
+  },
+  "cmake.configureOnOpen": false
+}
