@@ -1,5 +1,3 @@
-#!/usr/bin/env bash
-# Run ESP-IDF commands from the project root.
 set -eo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
