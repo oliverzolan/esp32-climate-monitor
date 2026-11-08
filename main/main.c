@@ -13,6 +13,62 @@
 #define YELLOW_LED GPIO_NUM_22
 #define RED_LED GPIO_NUM_2
 
+typedef enum {
+    HUMIDITY_LOW,
+    HUMIDITY_MIDDLE,
+    HUMIDITY_HIGH,
+    SENSOR_FAULT,
+} climate_status_t;
+
+static climate_status_t classify_humidity(float humidity) {
+    if (humidity >= 75.0f && humidity <= 100.0f) {
+        return HUMIDITY_HIGH;
+
+    } else if (humidity >= 50.0f && humidity < 75.0f) {
+        return HUMIDITY_MIDDLE;
+    
+    }
+    else if (humidity >= 0.0f && humidity < 50.0f){
+         return HUMIDITY_LOW;
+
+    } else {
+        return SENSOR_FAULT;
+    }
+}
+
+static void update_leds(climate_status_t status) {
+
+    switch (status) {
+        case HUMIDITY_HIGH:
+            gpio_set_level(GREEN_LED, 1);
+            gpio_set_level(YELLOW_LED, 0);
+            gpio_set_level(RED_LED, 0);
+            break;
+        
+        case HUMIDITY_MIDDLE:
+            gpio_set_level(YELLOW_LED, 1);
+            gpio_set_level(RED_LED, 0);
+            gpio_set_level(GREEN_LED, 0);
+            break;
+
+        case HUMIDITY_LOW:
+            gpio_set_level(RED_LED, 1);
+            gpio_set_level(YELLOW_LED, 0);
+            gpio_set_level(GREEN_LED, 0);
+            break;
+        
+        case SENSOR_FAULT:
+            gpio_set_level(RED_LED, 1);
+            gpio_set_level(YELLOW_LED, 1);
+            gpio_set_level(GREEN_LED, 1);
+            break;
+        
+        default:
+            printf("something is wong :(");
+            break;
+    }
+}
+
 void LED_INIT_OUTPUTS(void){
     uint64_t pin_mask = ((1ULL << GREEN_LED) | (1ULL << YELLOW_LED) | (1ULL << RED_LED));
 
@@ -31,13 +87,10 @@ void app_main(void)
 {
     unsigned int counter = 0;
     LED_INIT_OUTPUTS();
+    climate_status_t status;
 
     // settle the sensor
     vTaskDelay(pdMS_TO_TICKS(1500));
-
-    gpio_set_level(GREEN_LED, 0);
-    gpio_set_level(YELLOW_LED, 0);
-    gpio_set_level(RED_LED, 0);
 
     while(1) {
         float humidity = 0.0f;
@@ -47,34 +100,17 @@ void app_main(void)
 
         long long uptime_ms = esp_timer_get_time() / 1000;
         printf("Counter: %u | Uptime: %lld ms\n", counter, uptime_ms);
-        
+
         if (result == ESP_OK) {
-            if (humidity >= 75.0f && humidity <= 100.0f) {
-                gpio_set_level(GREEN_LED, 1);
-                gpio_set_level(YELLOW_LED, 0);
-                gpio_set_level(RED_LED, 0);
-
-            } else if (humidity >= 50.0f && humidity <= 74.99f) {
-                gpio_set_level(YELLOW_LED, 1);
-                gpio_set_level(RED_LED, 0);
-                gpio_set_level(GREEN_LED, 0);
-
-            }
-            else {
-                gpio_set_level(RED_LED, 1);
-                gpio_set_level(YELLOW_LED, 0);
-                gpio_set_level(GREEN_LED, 0);
-
-            }
             printf("Temperature: %.1f F | Humidity: %.1f %%RH\n",
-                   temperature * 9.0f / 5.0f + 32.0f, humidity);
+            temperature * 9.0f / 5.0f + 32.0f, humidity);
+            status = classify_humidity(humidity);
         } else {
             printf("DHT11 read failed: %s\n", esp_err_to_name(result));
-            gpio_set_level(GREEN_LED, 1);
-            gpio_set_level(YELLOW_LED, 1);
-            gpio_set_level(RED_LED, 1);
+            status = SENSOR_FAULT;
         }
 
+        update_leds(status);
         counter++;
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
