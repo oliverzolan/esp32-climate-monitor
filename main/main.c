@@ -1,6 +1,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "driver/gpio.h"
+#include "esp_event_base.h"
+#include "esp_wifi_types_generic.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/projdefs.h"
 #include "freertos/task.h"
@@ -8,6 +10,11 @@
 #include "dht.h"
 #include "esp_err.h"
 #include "soc/gpio_num.h"
+#include "nvs_flash.h"
+#include "esp_netif.h"
+#include "esp_event.h"
+#include "esp_wifi.h"
+#include "wifi_credentials.h"
 
 #define GREEN_LED GPIO_NUM_23
 #define YELLOW_LED GPIO_NUM_22
@@ -79,6 +86,33 @@ static void update_leds(climate_status_t status) {
     }
 }
 
+static void wifi_init(void) {
+    ESP_ERROR_CHECK(nvs_flash_init());
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+
+    esp_netif_t *station = esp_netif_create_default_wifi_sta();
+    if (station == NULL) {
+        printf("Failed to create Wi-Fi network interface\n");
+        return;
+    }
+
+    printf("Network initialization complete\n");
+}
+
+static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data) {
+    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
+        printf("Wi-Fi started. Connecting...\n");
+        ESP_ERROR_CHECK(esp_wifi_connect());    
+    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
+        printf("Wi-Fi disconnected. Check network settings.\n");
+    } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
+        ip_event_got_ip_t *event = event_data;
+
+        printf("Wi-Fi connected! IP: " IPSTR "\n", IP2STR(&event->ip_info.ip));
+    }
+}
+
 void LED_INIT_OUTPUTS(void){
     uint64_t pin_mask = ((1ULL << GREEN_LED) | (1ULL << YELLOW_LED) | (1ULL << RED_LED));
 
@@ -98,6 +132,32 @@ void app_main(void)
     unsigned int counter = 0;
     LED_INIT_OUTPUTS();
     climate_status_t status = SENSOR_FAULT;
+    wifi_init();
+    wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&config));
+
+    ESP_ERROR_CHECK(esp_event_handler_register(
+    WIFI_EVENT,
+    ESP_EVENT_ANY_ID,
+    wifi_event_handler,
+    NULL));
+
+    ESP_ERROR_CHECK(esp_event_handler_register(
+        IP_EVENT,
+        IP_EVENT_STA_GOT_IP,
+        wifi_event_handler,
+        NULL));
+
+        wifi_config_t wifi_config = {
+        .sta = {
+            .ssid = WIFI_SSID,
+            .password = WIFI_PASSWORD,
+        },
+    };
+
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+    ESP_ERROR_CHECK(esp_wifi_start());
 
     // settle the sensor
     vTaskDelay(pdMS_TO_TICKS(1500));
@@ -112,9 +172,10 @@ void app_main(void)
         printf("Counter: %u | Uptime: %lld ms\n", counter, uptime_ms);
 
         if (result == ESP_OK) {
+            status = classify_humidity(humidity, (int)status);
             printf("Temperature: %.1f F | Humidity: %.1f %%RH | Status: %d\n",
             temperature * 9.0f / 5.0f + 32.0f, humidity, status);
-            status = classify_humidity(humidity, (int)status);
+
         } else {
             printf("DHT11 read failed: %s\n", esp_err_to_name(result));
             status = SENSOR_FAULT;

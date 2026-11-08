@@ -3,6 +3,7 @@
 /outputs/
 /.lavish/
 /AGENTS.md
+/main/wifi_credentials.h
 
 # ESP-IDF build output and generated configuration
 /build/
