@@ -20,20 +20,30 @@ typedef enum {
     SENSOR_FAULT,
 } climate_status_t;
 
-static climate_status_t classify_humidity(float humidity) {
+static climate_status_t classify_humidity(float humidity, climate_status_t previous_status) {
+    if (previous_status == HUMIDITY_HIGH &&
+        humidity >= 72.0f && humidity <= 100.0f) {
+        return HUMIDITY_HIGH;
+    }
+
+    if (previous_status == HUMIDITY_MIDDLE &&
+        humidity >= 47.0f && humidity < 75.0f) {
+        return HUMIDITY_MIDDLE;
+    }
+
     if (humidity >= 75.0f && humidity <= 100.0f) {
         return HUMIDITY_HIGH;
+    }
 
-    } else if (humidity >= 50.0f && humidity < 75.0f) {
+    if (humidity >= 50.0f && humidity < 75.0f) {
         return HUMIDITY_MIDDLE;
-    
     }
-    else if (humidity >= 0.0f && humidity < 50.0f){
-         return HUMIDITY_LOW;
 
-    } else {
-        return SENSOR_FAULT;
+    if (humidity >= 0.0f && humidity < 50.0f) {
+        return HUMIDITY_LOW;
     }
+
+    return SENSOR_FAULT;
 }
 
 static void update_leds(climate_status_t status) {
@@ -87,7 +97,7 @@ void app_main(void)
 {
     unsigned int counter = 0;
     LED_INIT_OUTPUTS();
-    climate_status_t status;
+    climate_status_t status = SENSOR_FAULT;
 
     // settle the sensor
     vTaskDelay(pdMS_TO_TICKS(1500));
@@ -102,9 +112,9 @@ void app_main(void)
         printf("Counter: %u | Uptime: %lld ms\n", counter, uptime_ms);
 
         if (result == ESP_OK) {
-            printf("Temperature: %.1f F | Humidity: %.1f %%RH\n",
-            temperature * 9.0f / 5.0f + 32.0f, humidity);
-            status = classify_humidity(humidity);
+            printf("Temperature: %.1f F | Humidity: %.1f %%RH | Status: %d\n",
+            temperature * 9.0f / 5.0f + 32.0f, humidity, status);
+            status = classify_humidity(humidity, (int)status);
         } else {
             printf("DHT11 read failed: %s\n", esp_err_to_name(result));
             status = SENSOR_FAULT;
