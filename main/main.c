@@ -19,6 +19,7 @@
 #define GREEN_LED GPIO_NUM_23
 #define YELLOW_LED GPIO_NUM_22
 #define RED_LED GPIO_NUM_2
+#define WIFI_MAX_RETRIES 5
 
 typedef enum {
     HUMIDITY_LOW,
@@ -100,15 +101,25 @@ static void wifi_init(void) {
     printf("Network initialization complete\n");
 }
 
+static unsigned int wifi_retry_count = 0;
+
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data) {
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
         printf("Wi-Fi started. Connecting...\n");
-        ESP_ERROR_CHECK(esp_wifi_connect());    
+        ESP_ERROR_CHECK(esp_wifi_connect());  
+        wifi_retry_count = 0;  
+
     } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-        printf("Wi-Fi disconnected. Check network settings.\n");
+        if (wifi_retry_count < WIFI_MAX_RETRIES) {
+            wifi_retry_count++;
+            printf("Attempt: %u\n", wifi_retry_count);
+            esp_wifi_connect();
+        } else{
+            printf("Wi-Fi disconnected. Check network settings.\n");
+        }
     } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *event = event_data;
-
+        wifi_retry_count = 0;  
         printf("Wi-Fi connected! IP: " IPSTR "\n", IP2STR(&event->ip_info.ip));
     }
 }
