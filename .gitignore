@@ -47,3 +47,6 @@ __pycache__/
 *.swp
 *.swo
 *~
+
+# Local smart plug address and authentication
+/main/shelly_config.h

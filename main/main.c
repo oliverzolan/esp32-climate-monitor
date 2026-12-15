@@ -1,3 +1,4 @@
+#include "humidifier.h"
 #include <stdint.h>
 #include <stdio.h>
 #include "driver/gpio.h"
@@ -170,6 +171,8 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
+    humidifier_start();
+
     // settle the sensor
     vTaskDelay(pdMS_TO_TICKS(1500));
 
@@ -192,6 +195,7 @@ void app_main(void)
             status = SENSOR_FAULT;
         }
 
+        humidifier_update(humidity, result == ESP_OK);
         update_leds(status);
         counter++;
         vTaskDelay(pdMS_TO_TICKS(2000));

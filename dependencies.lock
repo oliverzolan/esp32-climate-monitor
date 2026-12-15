@@ -22,30 +22,30 @@ dependencies:
     - esp32s3
     version: 1.2.0
   esp-idf-lib/esp_idf_lib_helpers:
-    component_hash: 689853bb8993434f9556af0f2816e808bf77b5d22100144b21f3519993daf237
+    component_hash: 2b46288d7500846fe9f5ca7bfa2597067de9e38d94fb0d6ff834639ab02734ba
     dependencies: []
     source:
       registry_url: https://components.espressif.com
       type: service
-    targets:
-    - esp32
-    - esp32c2
-    - esp32c3
-    - esp32c5
-    - esp32c6
-    - esp32c61
-    - esp32h2
-    - esp32p4
-    - esp32s2
-    - esp32s3
-    version: 1.4.0
+    version: 1.4.2
+  espressif/cjson:
+    component_hash: e788323270d90738662d66fffa910bfe1fba019bba087f01557e70c40485b469
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.7.19~2
   idf:
     source:
       type: idf
     version: 6.1.0
 direct_dependencies:
 - esp-idf-lib/dht
+- espressif/cjson
 - idf
-manifest_hash: cf1250b8f37810986565b19652b88937740810e31801b7d81374e488d67d145f
+manifest_hash: c9b0caab25524530608bb5a373edc082f992ce69a9a508d7eb453b06d18c66d5
 target: esp32
 version: 3.0.0

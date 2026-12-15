@@ -19,9 +19,7 @@ typedef struct {
 static climate_snapshot_t latest;
 static portMUX_TYPE snapshot_lock = portMUX_INITIALIZER_UNLOCKED;
 
-void web_server_update(float temperature_c, float humidity,
-                       climate_status_t status, bool valid)
-{
+void web_server_update(float temperature_c, float humidity, climate_status_t status, bool valid) {
     climate_snapshot_t snapshot = {
         .temperature_c = temperature_c,
         .humidity = humidity,

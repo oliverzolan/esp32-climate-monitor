@@ -1,15 +1,33 @@
 # ESP32 Humidity Monitor
 
-A humidity monitor built with an ESP32 and a DHT11 sensor that automatically triggers on/off my humidifier once it reaches a certain room humidity.
+A room temperature and humidity monitor built with an ESP32 and DHT11 sensor.
+It shows readings through serial output, LEDs, and a webpage.
+I also added code to control a humidifier using a Shelly smart plug.
 
-# Why I built it
-I have dry sinuses so I have to have a humidifier running at night while I sleep or they will become irritated. I don't always want to keep filling up the reservior every night before I sleep. So to optimize the humidifier water usage I built this to automatically toggle the humidifier on and off when my room humidity reaches a certain point.
+## Why I built it
 
-# How it works
-I place the sensor in the corner of my room. I have a 
+I have dry sinuses, so I run a humidifier at night.
+I wanted it to turn on and off based on the humidity in my room instead of running all night and using up the water.
+This is also a project for learning C and ESP32 firmware development.
 
-# Hardware
-1. ESP32
-2. DHT11 sensor
-3. 3x LED
-4. 1x Button
+## What it does
+
+- Reads temperature and humidity every two seconds
+- Uses three LEDs to show the humidity range
+- Turns all three LEDs on if the sensor reading fails
+- Shows readings on a local webpage
+- Can save serial readings to CSV with a Python script
+- Has Shelly control code to turn the humidifier on below 45% RH and off at 50% RH
+
+The humidity thresholds have a gap between turning on and off so the humidifier does not keep switching near one value.
+The control code also requests OFF if sensor readings fail or stop updating.
+
+## Hardware
+
+- ESP32 development board
+- DHT11 sensor
+- Three LEDs and resistors
+- Breadboard and jumper wires
+- Pull-up resistor for the DHT11 DATA pin
+- USB cable
+- Shelly Plug US Gen4 - still needs testing
